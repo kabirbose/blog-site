@@ -7,4 +7,5 @@ pyotp
 pillow
 markdown-it-py[linkify]
 pygments
+certifi
 gunicorn
