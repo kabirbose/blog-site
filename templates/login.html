@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Log in — {{ site.name }}{% endblock %}
+{% block main %}
+  <div class="login-shell">
+    <h1>Admin access</h1>
+    <p class="login-sub">Password + authenticator code required.</p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="p">Password</label>
+        <input id="p" type="password" name="password" autocomplete="current-password" required autofocus>
+      </div>
+      <div class="field">
+        <label for="c">6-digit code</label>
+        <input id="c" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required>
+      </div>
+      <button type="submit">Log in</button>
+    </form>
+  </div>
+{% endblock %}

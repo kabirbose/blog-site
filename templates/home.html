@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block main %}
+  <section class="hero">
+    <h1 class="name{% if site.enable_cursor %} has-cursor{% endif %}"{% if site.enable_decrypt %} data-decrypt{% endif %}>{{ site.name }}</h1>
+    {% if site.tagline %}
+      <p class="hero-tagline">{{ site.tagline }}</p>
+    {% endif %}
+  </section>
+
+  <div class="section-label">
+    <span>Writing</span>
+    <span>{{ posts|length }} {{ 'entry' if posts|length == 1 else 'entries' }}</span>
+  </div>
+
+  {% if posts %}
+    <ul class="posts">
+      {% for p in posts %}
+        <li>
+          <a class="post-card" href="/posts/{{ p.slug }}">
+            <div class="post-card-top">
+              <h2>{{ p.title }}</h2>
+              <span class="post-card-date">{{ p.date }}</span>
+            </div>
+            {% if p.summary %}
+              <p class="post-card-summary">{{ p.summary }}</p>
+            {% endif %}
+            <div class="post-card-footer">
+              <span class="meta-read">{{ p.read_time }} min read</span>
+              {% if p.tags_list %}
+                <span class="tag-list">
+                  {% for tag in p.tags_list %}
+                    <span class="tag-pill">{{ tag }}</span>
+                  {% endfor %}
+                </span>
+              {% endif %}
+              {% if site.show_hashes %}
+                <span class="hash">sha256 {{ p.digest }}</span>
+              {% endif %}
+            </div>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty-state">
+      <p>No published entries yet.</p>
+      {% if admin %}
+        <a class="btn" href="/admin/post">Write your first post</a>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if admin %}
+    <a class="md-fab" href="/admin/post" aria-label="New post">+ New post</a>
+  {% endif %}
+{% endblock %}

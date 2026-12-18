@@ -1,0 +1,10 @@
+flask
+flask-limiter
+flask-wtf
+pymongo
+python-dotenv
+pyotp
+pillow
+markdown-it-py[linkify]
+pygments
+gunicorn

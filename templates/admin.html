@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+{% block title %}Admin — {{ site.name }}{% endblock %}
+{% block body_class %}wide-page{% endblock %}
+{% block main %}
+  <div class="admin-head">
+    <div>
+      <h1>Admin</h1>
+      <p class="admin-head-sub">Manage posts, theme, identity, fonts, and session access.</p>
+    </div>
+    <div class="admin-head-actions">
+      <a class="btn" href="/admin/post">+ New post</a>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span class="stat-label">Total Posts</span>
+      <span class="stat-value">{{ stats.total }}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Published</span>
+      <span class="stat-value">{{ stats.published }}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Drafts</span>
+      <span class="stat-value">{{ stats.drafts }}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Images</span>
+      <span class="stat-value">{{ stats.images }}</span>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Admin sections" data-tabs>
+    <button type="button" class="tab-btn is-active" role="tab" data-tab-target="posts">Posts</button>
+    <button type="button" class="tab-btn" role="tab" data-tab-target="settings">Site &amp; Theme</button>
+    <button type="button" class="tab-btn" role="tab" data-tab-target="fonts">Fonts</button>
+    <button type="button" class="tab-btn" role="tab" data-tab-target="account">Account</button>
+  </div>
+
+  <!-- Posts Tab -->
+  <section id="posts" class="tab-panel" data-tab-panel="posts">
+    <div class="panel">
+      <div class="toolbar">
+        <div class="filter-pills" role="group" aria-label="Filter posts">
+          <button type="button" class="filter-pill is-active" data-filter="all">All ({{ stats.total }})</button>
+          <button type="button" class="filter-pill" data-filter="published">Published ({{ stats.published }})</button>
+          <button type="button" class="filter-pill" data-filter="draft">Drafts ({{ stats.drafts }})</button>
+        </div>
+        <input type="search" class="toolbar-search" placeholder="Search title or tag..." aria-label="Search posts" data-post-search>
+      </div>
+
+      {% if posts %}
+        <div class="admin-list" data-post-list>
+          {% for p in posts %}
+            <div class="admin-row" data-status="{{ 'draft' if p.draft else 'published' }}" data-search="{{ p.title|lower }} {{ p.slug|lower }} {{ p.tags|default('')|lower }}">
+              <div class="admin-row-info">
+                <div class="admin-row-title-line">
+                  <a class="admin-row-title" href="/admin/post/{{ p.slug }}">{{ p.title }}</a>
+                  {% if p.draft %}
+                    <span class="badge badge-draft">draft</span>
+                  {% else %}
+                    <span class="badge badge-published">published</span>
+                  {% endif %}
+                </div>
+                <div class="admin-row-meta">
+                  <span>{{ p.date }}</span>
+                  <span>{{ p.read_time }} min</span>
+                  <span>{{ p.image_count }} img{{ '' if p.image_count == 1 else 's' }}</span>
+                  <span>/posts/{{ p.slug }}</span>
+                </div>
+              </div>
+              <div class="admin-row-actions">
+                <a class="btn btn-sm btn-ghost" href="/posts/{{ p.slug }}">View</a>
+                <a class="btn btn-sm btn-ghost" href="/admin/post/{{ p.slug }}">Edit</a>
+                <form method="post" action="/admin/post/{{ p.slug }}/toggle">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="next" value="/admin">
+                  <button type="submit" class="btn-sm btn-ghost">{{ "Publish" if p.draft else "Unpublish" }}</button>
+                </form>
+                <form method="post" action="/admin/delete/{{ p.slug }}" data-confirm="Delete &quot;{{ p.title }}&quot; and all its images?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn-sm btn-danger">Delete</button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+        <p class="field-hint hidden" data-no-results>No posts match that filter.</p>
+      {% else %}
+        <div class="empty-state">
+          <p>No posts yet. Create one or import an Obsidian note.</p>
+          <a class="btn" href="/admin/post">+ New post</a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Site & Theme Tab -->
+  <section id="settings" class="tab-panel hidden" data-tab-panel="settings">
+    <form method="post" action="/admin">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Color Theme</h2>
+          <p>Preview instantly below, then save to apply across the whole site.</p>
+        </div>
+        <div class="theme-grid">
+          {% for key, label in themes.items() %}
+            <label class="theme-option">
+              <input type="radio" name="theme" value="{{ key }}" data-theme-preview="{{ key }}"{% if site.theme == key %} checked{% endif %}>
+              <span class="theme-card">
+                <span class="swatch-strip" aria-hidden="true">
+                  {% if key == "cloud-light" %}
+                    <span class="swatch-bg-cloud"></span><span class="swatch-tx-cloud"></span><span class="swatch-ac-cloud"></span>
+                  {% elif key == "sage-light" %}
+                    <span class="swatch-bg-sage"></span><span class="swatch-tx-sage"></span><span class="swatch-ac-sage"></span>
+                  {% elif key == "clay-light" %}
+                    <span class="swatch-bg-clay"></span><span class="swatch-tx-clay"></span><span class="swatch-ac-clay"></span>
+                  {% elif key == "lavender-light" %}
+                    <span class="swatch-bg-lavender"></span><span class="swatch-tx-lavender"></span><span class="swatch-ac-lavender"></span>
+                  {% endif %}
+                </span>
+                <span class="theme-name">{{ label }}</span>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Site Identity</h2>
+          <p>Control the headline, navigation labels, tagline, and footer.</p>
+        </div>
+        <div class="field-grid-2">
+          <div class="field">
+            <label for="name">Headline name</label>
+            <input id="name" type="text" name="name" value="{{ site.name }}">
+          </div>
+          <div class="field">
+            <label for="path">Top-left path</label>
+            <input id="path" type="text" name="path" value="{{ site.path }}" placeholder="~/your-name">
+          </div>
+        </div>
+        <div class="field">
+          <label for="tagline">Tagline (under your name on the home page)</label>
+          <input id="tagline" type="text" name="tagline" value="{{ site.tagline }}" placeholder="Security research, writeups, and field notes.">
+        </div>
+        <div class="field-grid-2">
+          <div class="field">
+            <label for="link_label">Top-right link label</label>
+            <input id="link_label" type="text" name="link_label" value="{{ site.link_label }}" placeholder="github">
+          </div>
+          <div class="field">
+            <label for="link_url">Top-right link URL (https://)</label>
+            <input id="link_url" type="url" name="link_url" value="{{ site.link_url }}" placeholder="https://github.com/...">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Display Details</h2>
+          <p>Fine-tune visual effects and metadata.</p>
+        </div>
+        <label class="switch-row">
+          <span class="switch-copy">
+            <span class="switch-title">Show SHA-256 hashes</span>
+            <span class="switch-desc">Display content integrity digests on post cards and articles.</span>
+          </span>
+          <input type="checkbox" name="show_hashes"{% if site.show_hashes %} checked{% endif %}>
+        </label>
+        <label class="switch-row">
+          <span class="switch-copy">
+            <span class="switch-title">Hex decrypt headline animation</span>
+            <span class="switch-desc">Scramble-reveal animation on your name and post titles.</span>
+          </span>
+          <input type="checkbox" name="enable_decrypt"{% if site.enable_decrypt %} checked{% endif %}>
+        </label>
+        <label class="switch-row">
+          <span class="switch-copy">
+            <span class="switch-title">Blinking cursor on home headline</span>
+            <span class="switch-desc">Subtle terminal cursor beside your name.</span>
+          </span>
+          <input type="checkbox" name="enable_cursor"{% if site.enable_cursor %} checked{% endif %}>
+        </label>
+      </div>
+
+      <button type="submit">Save site settings</button>
+    </form>
+  </section>
+
+  <!-- Fonts Tab -->
+  <section id="fonts" class="tab-panel hidden" data-tab-panel="fonts">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Custom Display Font</h2>
+        <p>Optionally upload licensed Self Modern .woff2 files, or leave empty to use Plus Jakarta Sans &amp; Inter.</p>
+      </div>
+
+      <form method="post" action="/admin/fonts" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="font-grid">
+          <div class="font-card">
+            <div class="font-card-head">
+              <span class="font-card-title">Regular (.woff2)</span>
+              {% if fonts.regular.exists %}
+                <span class="badge badge-published">uploaded &middot; {{ fonts.regular.size_kb }} KB</span>
+              {% else %}
+                <span class="badge">fallback</span>
+              {% endif %}
+            </div>
+            <div class="dropzone is-compact" data-dropzone>
+              <input id="fr" type="file" name="regular" accept=".woff2">
+              <p class="dropzone-title">Choose or drop regular.woff2</p>
+              <p class="dropzone-sub" data-file-label>No file selected</p>
+            </div>
+          </div>
+
+          <div class="font-card">
+            <div class="font-card-head">
+              <span class="font-card-title">Italic (.woff2)</span>
+              {% if fonts.italic.exists %}
+                <span class="badge badge-published">uploaded &middot; {{ fonts.italic.size_kb }} KB</span>
+              {% else %}
+                <span class="badge">fallback</span>
+              {% endif %}
+            </div>
+            <div class="dropzone is-compact" data-dropzone>
+              <input id="fi" type="file" name="italic" accept=".woff2">
+              <p class="dropzone-title">Choose or drop italic.woff2</p>
+              <p class="dropzone-sub" data-file-label>No file selected</p>
+            </div>
+          </div>
+        </div>
+        <p class="field-hint">Only valid .woff2 files are accepted.</p>
+        <button type="submit">Upload fonts</button>
+      </form>
+
+      {% if fonts.regular.exists or fonts.italic.exists %}
+        <div class="font-grid font-remove-form">
+          <div>
+            {% if fonts.regular.exists %}
+              <form method="post" action="/admin/fonts/regular/delete" data-confirm="Remove custom regular font and revert to fallback?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-sm btn-danger">Remove regular font</button>
+              </form>
+            {% endif %}
+          </div>
+          <div>
+            {% if fonts.italic.exists %}
+              <form method="post" action="/admin/fonts/italic/delete" data-confirm="Remove custom italic font and revert to fallback?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-sm btn-danger">Remove italic font</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Account Tab -->
+  <section id="account" class="tab-panel hidden" data-tab-panel="account">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Session &amp; Security</h2>
+        <p>Logging out rotates the server session key and signs out every device immediately.</p>
+      </div>
+      <form method="post" action="/logout">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn-danger">Log out all sessions</button>
+      </form>
+    </div>
+  </section>
+{% endblock %}

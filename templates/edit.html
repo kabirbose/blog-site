@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit: " + post.title if post.slug else "New post" }} — {{ site.name }}{% endblock %}
+{% block body_class %}wide-page{% endblock %}
+{% block main %}
+  <div class="admin-head">
+    <div>
+      <a class="back-link" href="/admin">&larr; Back to dashboard</a>
+      <h1>{{ "Edit post" if post.slug else "New post" }}</h1>
+      {% if post.slug %}
+        <p class="admin-head-sub">/posts/{{ post.slug }}</p>
+      {% endif %}
+    </div>
+    <div class="admin-head-actions">
+      {% if post.slug %}
+        {% if post.draft %}
+          <span class="badge badge-draft">draft</span>
+        {% else %}
+          <span class="badge badge-published">published</span>
+        {% endif %}
+        <a class="btn btn-ghost" href="/posts/{{ post.slug }}">View post &nearr;</a>
+      {% else %}
+        <span class="badge badge-draft">unsaved draft</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" data-editor-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="input_mode" value="{{ input_mode }}" data-mode-input>
+
+    <div class="editor-layout">
+      <!-- Left: Content -->
+      <div class="editor-main">
+        <div class="panel">
+          <div class="field">
+            <label for="title">Title</label>
+            <input id="title" type="text" name="title" value="{{ post.get('title', '') }}" placeholder="Post title" data-title-input>
+          </div>
+          <div class="field">
+            <label for="summary">Summary</label>
+            <input id="summary" type="text" name="summary" value="{{ post.get('summary', '') }}" placeholder="One-sentence excerpt shown on the home page">
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="editor-main-head">
+            <div class="segmented" role="tablist" aria-label="Markdown source">
+              <button type="button" class="segmented-btn{% if input_mode != 'upload' %} is-active{% endif %}" data-mode-btn="write">Write / Paste</button>
+              <button type="button" class="segmented-btn{% if input_mode == 'upload' %} is-active{% endif %}" data-mode-btn="upload">Upload .md</button>
+            </div>
+            <span class="editor-stats" data-word-count>0 words &middot; 1 min read</span>
+          </div>
+
+          <!-- Write / Paste mode -->
+          <div data-mode-panel="write"{% if input_mode == 'upload' %} class="hidden"{% endif %}>
+            <div class="mode-banner">
+              Writing directly in Markdown. Obsidian embeds like <code>![[screenshot.png]]</code> are supported.
+            </div>
+            <label for="body">Markdown content</label>
+            <textarea id="body" name="body" class="md-editor" placeholder="Write or paste your Markdown here..." data-md-textarea{% if input_mode == 'upload' %} disabled{% endif %}>{{ post.get("body", "") }}</textarea>
+          </div>
+
+          <!-- Upload .md mode -->
+          <div data-mode-panel="upload"{% if input_mode != 'upload' %} class="hidden"{% endif %}>
+            <div class="mode-banner">
+              Upload mode replaces the post body from a <code>.md</code> file. Direct text editing is disabled so uploads and pasted text never conflict.
+            </div>
+            <div class="dropzone" data-dropzone data-md-dropzone>
+              <input id="note" type="file" name="note" accept=".md,text/markdown" data-md-file{% if input_mode != 'upload' %} disabled{% endif %}>
+              <p class="dropzone-title">Drop your Obsidian .md note here, or click to browse</p>
+              <p class="dropzone-sub">UTF-8 Markdown (.md). Frontmatter (title, date, summary, tags) is read automatically.</p>
+            </div>
+            <div class="file-selection hidden" data-md-selected>
+              <span data-md-filename></span>
+              <button type="button" class="btn-sm btn-ghost" data-md-clear>Clear file</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upload new images -->
+        <div class="panel" id="media">
+          <div class="panel-head">
+            <h2>Images &amp; Screenshots</h2>
+            <p>Attach PNG, JPEG, or WebP files referenced as <code>![[filename.png]]</code>. Metadata is stripped on save.</p>
+          </div>
+          <div class="dropzone is-compact" data-dropzone data-img-dropzone>
+            <input id="images" type="file" name="images" accept="image/png,image/jpeg,image/webp" multiple data-img-input>
+            <p class="dropzone-title">Drop screenshots here, or click to select</p>
+            <p class="dropzone-sub">You can select multiple files at once.</p>
+          </div>
+          <div class="file-chips hidden" data-img-preview></div>
+
+          {% if images %}
+            <div class="media-grid">
+              {% for img in images %}
+                <div class="media-card">
+                  <img class="media-thumb" src="/media/{{ img.id }}" alt="{{ img.name }}" loading="lazy">
+                  <div class="media-meta">
+                    <span class="media-name" title="{{ img.name }}">{{ img.name }}</span>
+                    <div class="media-actions">
+                      <button type="button" class="btn-sm btn-ghost" data-copy="![[{{ img.name }}]]">Copy</button>
+                      <button type="submit" class="btn-sm btn-danger" form="del-img-{{ img.id }}">Remove</button>
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Right: Sidebar metadata & actions -->
+      <aside class="editor-side">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Publish</h2>
+          </div>
+          <div class="editor-actions">
+            <button type="submit" name="action" value="draft" class="btn-ghost">
+              {{ "Save as draft" if not post.get("draft", True) else "Save draft" }}
+            </button>
+            <button type="submit" name="action" value="publish">
+              {{ "Save & publish" if post.get("draft", True) else "Update published" }}
+            </button>
+          </div>
+          <p class="field-hint">
+            {% if post.get("draft", True) %}
+              Currently hidden from public visitors.
+            {% else %}
+              Currently live on your site.
+            {% endif %}
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Details</h2>
+          </div>
+          <div class="field">
+            <label for="slug">URL slug</label>
+            <input id="slug" type="text" name="slug" value="{{ post.get('slug', '') }}" placeholder="auto-from-title" data-slug-input>
+            <p class="field-hint">Leave blank to generate from the title.</p>
+          </div>
+          <div class="field">
+            <label for="date">Date</label>
+            <input id="date" type="date" name="date" value="{{ post.get('date', '') }}">
+          </div>
+          <div class="field">
+            <label for="tags">Tags</label>
+            <input id="tags" type="text" name="tags" value="{{ post.get('tags', '') }}" placeholder="#security #research">
+          </div>
+        </div>
+
+        {% if post.slug %}
+          <div class="panel danger-zone">
+            <div class="panel-head">
+              <h2>Danger zone</h2>
+              <p>Permanently deletes this post and all attached images.</p>
+            </div>
+            <button type="submit" class="btn-danger" form="delete-post-form">Delete post</button>
+          </div>
+        {% endif %}
+      </aside>
+    </div>
+  </form>
+
+  <!-- Separate forms outside the main form so HTML nesting stays valid -->
+  {% if images %}
+    {% for img in images %}
+      <form id="del-img-{{ img.id }}" method="post" action="/admin/post/{{ post.slug }}/image/{{ img.id }}/delete" data-confirm="Remove {{ img.name }} from this post?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      </form>
+    {% endfor %}
+  {% endif %}
+
+  {% if post.slug %}
+    <form id="delete-post-form" method="post" action="/admin/delete/{{ post.slug }}" data-confirm="Delete &quot;{{ post.title }}&quot; and all its images?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    </form>
+  {% endif %}
+{% endblock %}

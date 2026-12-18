@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-theme="{{ site.theme }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}{{ site.name }}{% endblock %}</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/static/style.css?v={{ static_v }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <header class="site-header">
+    <nav class="site-nav" aria-label="Primary">
+      <a class="nav-brand" href="/">
+        <span class="nav-dot" aria-hidden="true"></span>
+        <span>{{ site.path }}</span>
+      </a>
+      <div class="nav-links">
+        {% if admin %}
+          <a class="{% if request.path.startswith('/admin') %}nav-active{% endif %}" href="/admin"{% if request.path.startswith('/admin') %} aria-current="page"{% endif %}>admin</a>
+        {% endif %}
+        {% if site.link_label and site.link_url %}
+          <a href="{{ site.link_url }}" target="_blank" rel="noopener noreferrer">{{ site.link_label }}</a>
+        {% endif %}
+        {% if admin %}
+          <form class="nav-logout-form" method="post" action="/logout">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="nav-logout-btn">log out</button>
+          </form>
+        {% endif %}
+      </div>
+    </nav>
+  </header>
+
+  <main class="site-main">
+    {% set messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack" role="status" aria-live="polite">
+        {% for category, message in messages %}
+          <div class="flash {% if category == 'ok' %}flash-ok{% elif category == 'error' %}flash-error{% endif %}" data-flash>
+            <span>{{ message }}</span>
+            <button type="button" class="flash-dismiss" data-dismiss aria-label="Dismiss">&times;</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block main %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>&copy; {{ current_year }} {{ site.name }}</span>
+    </div>
+  </footer>
+
+  <script src="/static/site.js?v={{ static_v }}"></script>
+</body>
+</html>
